@@ -1,0 +1,131 @@
+
+#include "cuda_runtime.h"
+#include "device_launch_parameters.h"
+
+#include <stdio.h>
+#include <iostream>
+
+class Example
+{
+private:
+	int x;
+	__device__ __host__ void AddTwo()
+	{
+		x += 2;
+	}
+public:
+	__host__ Example()
+	{
+		x = 0;
+	}
+
+
+	__host__ void printX()
+	{
+		std::cout << "The Value of x is: " << x << std::endl;
+	}
+
+	__device__ __host__ void AddOne()
+	{
+		x += 1;
+	}
+
+	__device__ __host__ void LongWiseAddTwo()
+	{
+		AddTwo();
+	}
+};
+
+__global__ void RunSelf(int N_, Example *d_E)
+{
+	int i = threadIdx.x + blockDim.x * blockIdx.x;
+	if (i < N_)
+	{
+		d_E[i].AddOne();
+	}
+}
+
+
+__global__ void RunExtra(int N_, Example *d_E)
+{
+	int i = threadIdx.x + blockDim.x * blockIdx.x;
+	if (i < N_)
+	{
+		d_E[i].LongWiseAddTwo();
+	}
+}
+
+
+const int N = 1000;
+const int numThreads = 256;
+
+class RunSimulation
+{
+private:
+	
+
+	Example *h_E;
+public:
+	RunSimulation()
+	{
+		h_E = new Example[N];
+		Example *d_E;
+
+		cudaMalloc((void**)&d_E, N * sizeof(Example));
+
+		cudaMemcpy(d_E, h_E, N*sizeof(Example), cudaMemcpyHostToDevice);
+
+		RunSelf <<< (N + numThreads - 1) / numThreads, numThreads >>>(
+			N, d_E);
+
+		cudaMemcpy(h_E, d_E, N*sizeof(Example), cudaMemcpyDeviceToHost);
+
+		for (int i = 0; i < 20; i++)
+		{
+			h_E[i].printX();
+		}
+
+		
+
+		cudaDeviceReset();
+	}
+
+	~RunSimulation()
+	{
+		delete[] h_E;
+	}
+
+};
+
+
+int main()
+{
+	/*
+	Example *h_E = new Example[N];
+	Example *d_E;
+
+	cudaMalloc((void**)&d_E, N * sizeof(Example));
+
+	cudaMemcpy(d_E, h_E, N*sizeof(Example), cudaMemcpyHostToDevice);
+
+	RunSelf <<< (N + numThreads - 1)/numThreads, numThreads >>>(
+		N, d_E);
+
+	cudaMemcpy(h_E, d_E, N*sizeof(Example), cudaMemcpyDeviceToHost);
+
+	for (int i = 0; i < 20; i++)
+	{
+		h_E[i].printX();
+	}
+
+	for (int i = 0; i < N; i++)
+	{
+		h_E[i].AddOne();
+	}*/
+
+	RunSimulation R;
+
+	
+
+	return 0;
+}
